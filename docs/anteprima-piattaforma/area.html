@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>I miei spazi | Plutone (anteprima)</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Marcellus&family=Open+Sans:wght@400;600;700&family=Questrial&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/anteprima-piattaforma/assets/css/piattaforma.css">
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/anteprima-piattaforma/index.html" aria-label="Plutone, spazi disponibili">
+      <img src="/assets/img/logo-arco.svg" alt="" width="38" height="38">
+      <span>Plutone</span><small>Spazi</small>
+    </a>
+    <nav aria-label="Principale">
+      <ul class="menu">
+        <li><a href="/anteprima-piattaforma/index.html">Spazi disponibili</a></li>
+        <li><a href="/anteprima-piattaforma/area.html" aria-current="page">Area proprietari</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenuto">
+  <div class="page-hero">
+    <div class="container">
+      <p class="eyebrow">Area proprietari</p>
+      <h1>I miei spazi</h1>
+      <p class="benvenuto" id="benvenuto">Caricamento…</p>
+      <div class="btn-row">
+        <button class="btn btn-giallo" type="button" id="nuovo">Pubblica un nuovo spazio</button>
+        <button class="btn btn-ghost" type="button" id="esci">Esci</button>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="container">
+      <div id="editor" hidden>
+        <div class="form-wrap" style="max-width:720px">
+          <form class="form-card" id="form-annuncio" novalidate>
+            <h2 id="titolo-form">Nuovo spazio</h2>
+            <p>Dopo l'invio, Plutone controlla l'annuncio e lo pubblica. Ogni modifica richiede un nuovo controllo.</p>
+
+            <div class="field">
+              <span class="etichetta">Che cosa metti a disposizione?</span>
+              <div class="scelta">
+                <label><input type="radio" name="tipo" value="locale"><span>Locale intero<small>Tutto lo spazio commerciale</small></span></label>
+                <label><input type="radio" name="tipo" value="vetrina"><span>Solo vetrina<small>Una vetrina espositiva</small></span></label>
+              </div>
+            </div>
+            <div class="field"><label for="f-titolo">Titolo</label><input id="f-titolo" name="titolo" type="text" maxlength="100" required></div>
+            <div class="field"><label for="f-indirizzo">Zona o indirizzo</label><input id="f-indirizzo" name="indirizzo" type="text" maxlength="140" required></div>
+            <div class="field-row">
+              <div class="field"><label for="f-mq">Metri quadri</label><input id="f-mq" name="mq" type="text" inputmode="decimal" maxlength="10"><p class="aiuto">Obbligatori per il locale intero.</p></div>
+              <div class="field"><label for="f-canone">Canone <small>(facoltativo)</small></label><input id="f-canone" name="canone" type="text" maxlength="80"></div>
+            </div>
+            <div class="field"><label for="f-descrizione">Descrizione</label><textarea id="f-descrizione" name="descrizione" maxlength="1500" required></textarea></div>
+            <div class="field">
+              <span class="etichetta">Foto <small>(fino a 5, JPG, PNG o WebP, max 5 MB)</small></span>
+              <div class="foto-lista" id="foto-lista"></div>
+              <input id="f-foto" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Aggiungi una foto">
+            </div>
+            <p class="errore" role="alert" id="errore-annuncio"></p>
+            <div class="btn-row">
+              <button class="btn btn-navy" type="submit">Invia per l'approvazione</button>
+              <button class="btn btn-line" type="button" id="annulla">Annulla</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="elenco-wrap">
+        <div class="a-head"><h2>Annunci</h2></div>
+        <div class="elenco" id="elenco" aria-live="polite"><p class="small">Caricamento…</p></div>
+
+        <div class="impostazioni">
+          <h3>Cambia password</h3>
+          <form id="form-password" novalidate>
+            <div class="field"><label for="p-attuale">Password attuale</label><input id="p-attuale" name="attuale" type="password" autocomplete="current-password"></div>
+            <div class="field"><label for="p-nuova">Nuova password</label><input id="p-nuova" name="nuova" type="password" autocomplete="new-password"></div>
+            <p class="errore" role="alert" id="errore-password"></p>
+            <button class="btn btn-line" type="submit">Aggiorna password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>Plutone · Riaccendiamo le vetrine</p>
+    <p>Scrivici: <a href="#" data-mail>plutone.treviso@gmail.com</a></p>
+  </div>
+</footer>
+
+<script src="/anteprima-piattaforma/assets/js/demo.js"></script>
+<script src="/anteprima-piattaforma/assets/js/comune.js"></script>
+<script src="/anteprima-piattaforma/assets/js/area.js"></script>
+</body>
+</html>
