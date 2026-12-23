@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Accedi o registrati | Plutone</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Marcellus&family=Open+Sans:wght@400;600;700&family=Questrial&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/piattaforma.css">
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="Plutone, spazi disponibili">
+      <img src="/assets/img/logo-arco.svg" alt="" width="38" height="38">
+      <span>Plutone</span><small>Spazi</small>
+    </a>
+    <nav aria-label="Principale">
+      <ul class="menu">
+        <li><a href="/">Spazi disponibili</a></li>
+        <li><a href="/area.html" aria-current="page">Area proprietari</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenuto">
+  <div class="page-hero">
+    <div class="container">
+      <p class="eyebrow">Area proprietari</p>
+      <h1>Metti a disposizione il tuo spazio</h1>
+      <p>Registrati, pubblica il tuo locale o la tua vetrina e segui lo stato dell'annuncio. Prima di metterlo online lo controlliamo noi.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="container">
+      <div class="form-wrap">
+        <div class="form-card">
+          <div class="tabs" role="tablist" aria-label="Accesso o registrazione">
+            <button type="button" role="tab" id="tab-accedi" aria-selected="true" aria-controls="form-accedi">Accedi</button>
+            <button type="button" role="tab" id="tab-registrati" aria-selected="false" aria-controls="form-registrati">Registrati</button>
+          </div>
+
+          <form id="form-accedi" aria-labelledby="tab-accedi">
+            <h2>Bentornato</h2>
+            <p class="intro">Entra per gestire i tuoi spazi.</p>
+            <div class="field">
+              <label for="a-email">E-mail</label>
+              <input id="a-email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="a-password">Password</label>
+              <input id="a-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <p class="errore" id="errore-accedi" role="alert"></p>
+            <button class="btn btn-navy" type="submit">Accedi</button>
+            <p class="small center" style="margin-top:16px">Hai dimenticato la password? Scrivici a <a href="#" data-mail>plutone.treviso@gmail.com</a> e te ne diamo una temporanea.</p>
+          </form>
+
+          <form id="form-registrati" aria-labelledby="tab-registrati" hidden>
+            <h2>Crea il tuo account</h2>
+            <p class="intro">Bastano pochi dati. L'e-mail e il telefono non sono mai mostrati al pubblico: ti contattiamo noi.</p>
+            <div class="field">
+              <label for="r-nome">Nome o ragione sociale</label>
+              <input id="r-nome" name="nome" type="text" autocomplete="name" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="r-email">E-mail</label>
+              <input id="r-email" name="email" type="email" autocomplete="email" maxlength="120" required>
+            </div>
+            <div class="field">
+              <label for="r-telefono">Telefono (facoltativo)</label>
+              <input id="r-telefono" name="telefono" type="tel" autocomplete="tel" maxlength="30">
+            </div>
+            <div class="field">
+              <label for="r-password">Password</label>
+              <input id="r-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="100" required>
+              <p class="aiuto">Almeno 8 caratteri.</p>
+            </div>
+            <div class="trappola" aria-hidden="true">
+              <label>Sito web <input type="text" name="sito_web" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <label class="check">
+              <input type="checkbox" name="privacy" required>
+              <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa sulla privacy</a> e accetto il trattamento dei miei dati.</span>
+            </label>
+            <p class="errore" id="errore-registrati" role="alert"></p>
+            <button class="btn btn-navy" type="submit">Registrati</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>Plutone · Riaccendiamo le vetrine · <a href="/privacy.html">Privacy</a></p>
+    <p>Scrivici: <a href="#" data-mail>plutone.treviso@gmail.com</a></p>
+  </div>
+</footer>
+
+<script src="/assets/js/comune.js"></script>
+<script src="/assets/js/accedi.js"></script>
+</body>
+</html>
