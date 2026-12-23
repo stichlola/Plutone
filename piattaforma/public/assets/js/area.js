@@ -1,204 +1,161 @@
-// Area del proprietario: elenco, pubblicazione e modifica degli annunci
 "use strict";
 
-const MAX_FOTO = 5;
-const NOMI_STATO = {
-  in_attesa: "In attesa di approvazione",
-  approvato: "Online",
-  rifiutato: "Non approvato",
-  nascosto: "Nascosto",
-};
-
-const vistaElenco = $("#vista-elenco");
-const vistaForm = $("#vista-form");
-const formAnnuncio = $("#form-annuncio");
+const ETICHETTA_STATO = { in_attesa: "In attesa di approvazione", approvato: "Online", rifiutato: "Non approvato", nascosto: "Nascosto" };
 let annunci = [];
-let inModifica = null; // id dell'annuncio che sto modificando, oppure null per uno nuovo
-let foto = [];         // [{ nome, url }]
+let inModifica = null; // annuncio che si sta modificando, oppure null se nuovo
+let foto = []; // nomi dei file caricati: { nome, url }
 
-// ---------- elenco
-function schedaMia(a) {
-  const dati = [formatoMq(a.mq), a.canone ? esc(a.canone) : ""].filter(Boolean).map((d) => `<span>${d}</span>`).join("");
-  const nota = a.nota ? `<p class="nota"><strong>Nota di Plutone:</strong> ${esc(a.nota)}</p>` : "";
-  const vedi = a.stato === "approvato"
-    ? `<a class="btn btn-line btn-sm" href="/spazio.html?id=${encodeURIComponent(a.id)}">Vedi online</a>` : "";
-  return `<article class="annuncio">
-    ${fotoHtml(a.foto[0], ETICHETTA_TIPO[a.tipo], a.titolo)}
-    <div class="corpo">
-      <span class="stato ${esc(a.stato)}">${esc(NOMI_STATO[a.stato] || a.stato)}</span>
-      <h3>${esc(a.titolo)}</h3>
-      <div class="where">${SVG_PIN}${esc(a.indirizzo)} · ${esc(ETICHETTA_TIPO[a.tipo])}</div>
-      ${dati ? `<div class="dati">${dati}</div>` : ""}
-      ${nota}
-      <div class="btn-row">
-        ${vedi}
-        <button class="btn btn-navy btn-sm" type="button" data-azione="modifica" data-id="${esc(a.id)}">Modifica</button>
-        <button class="btn btn-danger btn-sm" type="button" data-azione="elimina" data-id="${esc(a.id)}">Elimina</button>
-      </div>
-    </div>
-  </article>`;
-}
+const form = $("#form-annuncio");
 
-function mostraElenco() {
-  const el = $("#elenco");
-  if (!annunci.length) {
-    el.innerHTML = `<div class="vuoto"><strong>Nessuno spazio, per ora</strong>Pubblica il tuo primo annuncio: lo controlliamo e lo mettiamo online.</div>`;
-    return;
-  }
-  el.innerHTML = annunci.map(schedaMia).join("");
-  gestisciFoto(el);
+async function avvia() {
+  let r;
+  try { r = await api("/api/io"); } catch (e) { avviso(e.message, true); return; }
+  if (!r.utente) { location.replace("/accedi.html"); return; }
+  $("#benvenuto").textContent = `Ciao ${r.utente.nome}. Qui gestisci i tuoi annunci.`;
+  carica();
 }
 
 async function carica() {
-  annunci = await api("/api/miei-annunci");
-  mostraElenco();
+  try { annunci = await api("/api/miei-annunci"); }
+  catch (e) {
+    if (e.status === 401) { location.replace("/accedi.html"); return; }
+    $("#elenco").innerHTML = `<p class="errore">${esc(e.message)}</p>`;
+    return;
+  }
+  disegna();
 }
 
-$("#elenco").addEventListener("click", async (ev) => {
-  const b = ev.target.closest("button[data-azione]");
+function disegna() {
+  const box = $("#elenco");
+  if (!annunci.length) {
+    box.innerHTML = '<div class="vuoto"><strong>Nessun annuncio</strong>Pubblica il tuo primo spazio con il pulsante in alto.</div>';
+    return;
+  }
+  box.innerHTML = annunci.map((a) => `
+    <article class="annuncio" data-id="${esc(a.id)}">
+      ${fotoHtml(a.foto[0], ETICHETTA_TIPO[a.tipo], "")}
+      <div class="corpo">
+        <span class="stato ${esc(a.stato)}">${esc(ETICHETTA_STATO[a.stato] || a.stato)}</span>
+        <h3>${esc(a.titolo)}</h3>
+        <div class="dati"><span>${esc(ETICHETTA_TIPO[a.tipo])}</span><span>${esc(a.indirizzo)}</span>${a.mq ? `<span>${formatoMq(a.mq)}</span>` : ""}</div>
+        ${a.nota ? `<p class="nota">Nota di Plutone: ${esc(a.nota)}</p>` : ""}
+        <div class="btn-row">
+          ${a.stato === "approvato" ? `<a class="btn btn-line btn-sm" href="/spazio.html?id=${esc(a.id)}">Vedi online</a>` : ""}
+          <button class="btn btn-line btn-sm" type="button" data-azione="modifica">Modifica</button>
+          <button class="btn btn-danger btn-sm" type="button" data-azione="elimina">Elimina</button>
+        </div>
+      </div>
+    </article>`).join("");
+  gestisciFoto(box);
+}
+
+$("#elenco").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-azione]");
   if (!b) return;
-  const a = annunci.find((x) => x.id === b.dataset.id);
+  const a = annunci.find((x) => x.id === b.closest(".annuncio").dataset.id);
   if (!a) return;
-  if (b.dataset.azione === "modifica") { apriForm(a); return; }
+  if (b.dataset.azione === "modifica") apriEditor(a);
   if (b.dataset.azione === "elimina") {
-    if (!confirm(`Vuoi eliminare l'annuncio "${a.titolo}"? Non si può annullare.`)) return;
-    try {
-      await api("/api/miei-annunci/" + a.id, { method: "DELETE" });
-      avviso("Annuncio eliminato.");
-      await carica();
-    } catch (e) { avviso(e.message, true); }
+    if (!confirm(`Eliminare "${a.titolo}"? L'operazione non si può annullare.`)) return;
+    try { await api("/api/miei-annunci/" + a.id, { method: "DELETE" }); avviso("Annuncio eliminato"); carica(); }
+    catch (err) { avviso(err.message, true); }
   }
 });
 
 // ---------- modulo annuncio
-function mostraFoto() {
-  $("#foto-lista").innerHTML = foto.map((f, i) =>
-    `<div class="f"><img src="${esc(f.url)}" alt="Foto ${i + 1}"><button type="button" data-rimuovi="${i}" aria-label="Togli la foto ${i + 1}">×</button></div>`).join("");
+function disegnaFoto() {
+  const box = $("#foto-lista");
+  box.innerHTML = foto.map((f, i) => `<div class="f"><img src="${esc(f.url)}" alt=""><button type="button" data-i="${i}" aria-label="Togli la foto">×</button></div>`).join("");
+  $("#f-foto").disabled = foto.length >= 5;
 }
-
-function apriForm(a) {
-  inModifica = a ? a.id : null;
-  formAnnuncio.reset();
-  $("#errore-annuncio").textContent = "";
-  $("#form-titolo").textContent = a ? "Modifica lo spazio" : "Nuovo spazio";
-  $("#form-intro").textContent = a
-    ? "Dopo la modifica l'annuncio torna in attesa e lo ricontrolliamo prima di rimetterlo online."
-    : "Compila i dati: li controlliamo noi e poi lo spazio compare nella pagina pubblica. Il tuo nome e i tuoi contatti non vengono mostrati.";
-  $("#salva").textContent = a ? "Salva e invia per l'approvazione" : "Invia per l'approvazione";
-  const f = formAnnuncio.elements;
-  if (a) {
-    f.tipo.value = a.tipo;
-    f.titolo.value = a.titolo;
-    f.indirizzo.value = a.indirizzo;
-    f.mq.value = a.mq || "";
-    f.canone.value = a.canone || "";
-    f.descrizione.value = a.descrizione;
-  }
-  foto = a ? a.fotoNomi.map((n) => ({ nome: n, url: "/uploads/" + n })) : [];
-  mostraFoto();
-  vistaElenco.hidden = true;
-  vistaForm.hidden = false;
-  window.scrollTo({ top: 0 });
-  f.titolo.focus({ preventScroll: true });
-}
-
-function chiudiForm() {
-  vistaForm.hidden = true;
-  vistaElenco.hidden = false;
-  window.scrollTo({ top: 0 });
-}
-
-$("#nuovo").addEventListener("click", () => apriForm(null));
-$("#annulla").addEventListener("click", chiudiForm);
-
-$("#foto-lista").addEventListener("click", (ev) => {
-  const b = ev.target.closest("button[data-rimuovi]");
+$("#foto-lista").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-i]");
   if (!b) return;
-  foto.splice(Number(b.dataset.rimuovi), 1);
-  mostraFoto();
+  foto.splice(Number(b.dataset.i), 1);
+  disegnaFoto();
 });
-
-$("#f-foto").addEventListener("change", async (ev) => {
-  const input = ev.target;
-  const scelte = [...input.files];
-  input.value = "";
-  const errore = $("#errore-annuncio");
-  errore.textContent = "";
-  const posti = MAX_FOTO - foto.length;
-  if (scelte.length > posti) errore.textContent = `Puoi tenere al massimo ${MAX_FOTO} foto.`;
-  const salva = $("#salva");
-  salva.disabled = true;
-  for (const file of scelte.slice(0, Math.max(posti, 0))) {
-    const dati = new FormData();
-    dati.append("foto", file);
-    try {
-      const r = await api("/api/foto", { method: "POST", body: dati });
-      foto.push({ nome: r.nome, url: r.url });
-      mostraFoto();
-    } catch (e) {
-      errore.textContent = e.message;
-    }
-  }
-  salva.disabled = false;
-});
-
-formAnnuncio.addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const f = formAnnuncio.elements;
-  const corpo = {
-    tipo: f.tipo.value,
-    titolo: f.titolo.value,
-    indirizzo: f.indirizzo.value,
-    mq: f.mq.value,
-    canone: f.canone.value,
-    descrizione: f.descrizione.value,
-    foto: foto.map((x) => x.nome),
-  };
-  const errore = $("#errore-annuncio");
-  const salva = $("#salva");
-  errore.textContent = "";
-  salva.disabled = true;
+$("#f-foto").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const dati = new FormData();
+  dati.append("foto", file);
   try {
-    const modifica = Boolean(inModifica);
-    await api(modifica ? "/api/miei-annunci/" + inModifica : "/api/miei-annunci", { method: modifica ? "PUT" : "POST", body: corpo });
-    avviso(modifica ? "Modifiche salvate. L'annuncio torna in approvazione." : "Annuncio inviato. Lo controlliamo e lo mettiamo online.");
-    chiudiForm();
-    await carica();
-  } catch (e) {
-    errore.textContent = e.message;
-  } finally {
-    salva.disabled = false;
+    const r = await api("/api/foto", { method: "POST", body: dati });
+    foto.push({ nome: r.nome, url: r.url });
+    disegnaFoto();
+  } catch (err) { avviso(err.message, true); }
+});
+
+function apriEditor(a) {
+  inModifica = a || null;
+  form.reset();
+  $("#errore-annuncio").textContent = "";
+  $("#titolo-form").textContent = a ? "Modifica lo spazio" : "Nuovo spazio";
+  foto = [];
+  if (a) {
+    form.elements.tipo.value = a.tipo;
+    form.elements.titolo.value = a.titolo;
+    form.elements.indirizzo.value = a.indirizzo;
+    form.elements.mq.value = a.mq ? String(a.mq).replace(".", ",") : "";
+    form.elements.canone.value = a.canone;
+    form.elements.descrizione.value = a.descrizione;
+    foto = a.fotoNomi.map((nome, i) => ({ nome, url: a.foto[i] }));
   }
+  disegnaFoto();
+  $("#editor").hidden = false;
+  $("#elenco-wrap").hidden = true;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  form.elements.titolo.focus({ preventScroll: true });
+}
+function chiudiEditor() {
+  $("#editor").hidden = true;
+  $("#elenco-wrap").hidden = false;
+  inModifica = null;
+}
+$("#nuovo").addEventListener("click", () => apriEditor(null));
+$("#annulla").addEventListener("click", chiudiEditor);
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errore = $("#errore-annuncio");
+  const bottone = $("button[type=submit]", form);
+  errore.textContent = "";
+  bottone.disabled = true;
+  const corpo = {
+    tipo: form.elements.tipo.value,
+    titolo: form.elements.titolo.value,
+    indirizzo: form.elements.indirizzo.value,
+    mq: form.elements.mq.value,
+    canone: form.elements.canone.value,
+    descrizione: form.elements.descrizione.value,
+    foto: foto.map((f) => f.nome),
+  };
+  try {
+    await api(inModifica ? "/api/miei-annunci/" + inModifica.id : "/api/miei-annunci", { method: inModifica ? "PUT" : "POST", body: corpo });
+    avviso("Annuncio inviato. Lo controlliamo e lo pubblichiamo.");
+    chiudiEditor();
+    carica();
+  } catch (err) {
+    errore.textContent = err.message;
+  }
+  bottone.disabled = false;
 });
 
 // ---------- password e uscita
-$("#form-password").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const form = ev.currentTarget;
-  const errore = $("#errore-password");
-  errore.textContent = "";
+$("#form-password").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  $("#errore-password").textContent = "";
   try {
-    await api("/api/password", { method: "POST", body: { attuale: form.elements.attuale.value, nuova: form.elements.nuova.value } });
-    form.reset();
-    avviso("Password cambiata.");
-  } catch (e) {
-    errore.textContent = e.message;
-  }
+    await api("/api/password", { method: "POST", body: { attuale: f.elements.attuale.value, nuova: f.elements.nuova.value } });
+    f.reset();
+    avviso("Password aggiornata");
+  } catch (err) { $("#errore-password").textContent = err.message; }
 });
-
 $("#esci").addEventListener("click", async () => {
   try { await api("/api/esci", { method: "POST" }); } catch { /* esco comunque */ }
   location.href = "/";
 });
 
-// ---------- avvio
-api("/api/io")
-  .then(async (r) => {
-    if (!r.utente) { location.replace("/accedi.html"); return; }
-    $("#benvenuto").textContent = `Ciao ${r.utente.nome}. Da qui pubblichi i tuoi spazi e segui lo stato di approvazione.`;
-    $("#nuovo").hidden = false;
-    $("#esci").hidden = false;
-    $("#area").hidden = false;
-    await carica();
-  })
-  .catch((e) => { $("#benvenuto").textContent = e.message; });
+avvia();
