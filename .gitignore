@@ -6,3 +6,6 @@ data/messaggi.json
 # Dati di prova creati da un avvio locale
 data/impostazioni.json
 data/uploads/
+
+# Dati della piattaforma (utenti, annunci, foto): non vanno mai su GitHub
+piattaforma/data/
