@@ -150,7 +150,13 @@ section { padding: clamp(52px, 7vw, 90px) 0; }
 .form-wrap { max-width: 520px; margin: 0 auto; }
 .form-card { background: var(--ghiaccio); border-radius: var(--radius); padding: 34px 32px; box-shadow: var(--shadow); }
 .form-card h2 { font-family: var(--f-display); font-weight: 400; font-size: 32px; margin: 0 0 6px; color: var(--navy); }
-.form-card > p { margin: 0 0 22px; color: var(--grigio); font-size: 15px; }
+.form-card > p, .form-card .intro { margin: 0 0 22px; color: var(--grigio); font-size: 15px; }
+.testo-lungo { max-width: 760px; }
+.testo-lungo h2 { font-family: var(--f-head); text-transform: uppercase; letter-spacing: .08em; font-size: 19px; margin: 34px 0 8px; color: #000; }
+.testo-lungo h2:first-child { margin-top: 0; }
+.testo-lungo p, .testo-lungo li { color: var(--grigio); }
+.testo-lungo a { color: var(--navy-2); font-weight: 600; }
+.area-form { max-width: 720px; }
 .tabs { display: flex; gap: 6px; background: rgba(7,40,74,.07); padding: 5px; border-radius: 999px; margin-bottom: 26px; }
 .tabs button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 10px 12px; font-family: var(--f-label); font-size: 15px; letter-spacing: .04em; color: var(--navy); cursor: pointer; transition: background .2s, color .2s; }
 .tabs button[aria-selected="true"] { background: var(--navy); color: #fff; }
