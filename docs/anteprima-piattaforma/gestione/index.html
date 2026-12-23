@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Backend | Plutone (anteprima)</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Marcellus&family=Open+Sans:wght@400;600;700&family=Questrial&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/anteprima-piattaforma/assets/css/piattaforma.css">
+</head>
+<body class="gestione">
+
+<div class="login" id="login" hidden>
+  <form class="form-card" id="form-login" novalidate>
+    <div class="testa"><img src="/assets/img/logo-arco.svg" alt=""><h2>Backend Plutone</h2></div>
+    <p id="login-testo">Accesso riservato.</p>
+    <div class="field"><label for="g-utente">Utente</label><input id="g-utente" name="utente" type="text" autocomplete="username" required></div>
+    <div class="field"><label for="g-password">Password</label><input id="g-password" name="password" type="password" autocomplete="current-password" required></div>
+    <p class="errore" role="alert" id="errore-login"></p>
+    <button class="btn btn-navy" type="submit">Entra</button>
+  </form>
+</div>
+
+<div id="pannello" hidden>
+  <header class="site-header">
+    <div class="container nav">
+      <span class="brand"><img src="/assets/img/logo-arco.svg" alt="" width="38" height="38"><span>Plutone</span><small>Backend</small></span>
+      <button class="btn btn-ghost btn-sm" type="button" id="g-esci">Esci</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="container">
+        <div class="filtri" role="group" aria-label="Sezione" id="sezioni">
+          <button type="button" data-sezione="annunci" aria-pressed="true">Annunci</button>
+          <button type="button" data-sezione="utenti" aria-pressed="false">Utenti</button>
+        </div>
+
+        <div id="sez-annunci">
+          <div class="filtri" role="group" aria-label="Stato" id="filtri-stato">
+            <button type="button" data-stato="in_attesa" aria-pressed="true">Da approvare <span class="conta" id="c-attesa">0</span></button>
+            <button type="button" data-stato="approvato" aria-pressed="false">Online</button>
+            <button type="button" data-stato="nascosto" aria-pressed="false">Nascosti</button>
+            <button type="button" data-stato="rifiutato" aria-pressed="false">Rifiutati</button>
+            <button type="button" data-stato="tutti" aria-pressed="false">Tutti</button>
+          </div>
+          <div class="elenco" id="g-elenco" aria-live="polite"></div>
+        </div>
+
+        <div id="sez-utenti" hidden>
+          <div class="tabella-wrap">
+            <table class="tabella">
+              <thead><tr><th>Nome</th><th>E-mail</th><th>Telefono</th><th>Annunci</th><th>Azioni</th></tr></thead>
+              <tbody id="g-utenti"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <div class="form-card">
+    <h2 id="dlg-titolo"></h2>
+    <div id="dlg-corpo"></div>
+    <div class="btn-row" style="margin-top:18px"><button class="btn btn-navy btn-sm" type="button" id="dlg-ok">Ok</button><button class="btn btn-line btn-sm" type="button" id="dlg-no">Annulla</button></div>
+  </div>
+</dialog>
+
+<script src="/anteprima-piattaforma/assets/js/demo.js"></script>
+<script src="/anteprima-piattaforma/assets/js/comune.js"></script>
+<script src="/anteprima-piattaforma/assets/js/gestione.js"></script>
+</body>
+</html>
