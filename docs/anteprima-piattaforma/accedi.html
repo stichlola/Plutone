@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Accedi o registrati | Plutone (anteprima)</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Marcellus&family=Open+Sans:wght@400;600;700&family=Questrial&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/anteprima-piattaforma/assets/css/piattaforma.css">
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/anteprima-piattaforma/index.html" aria-label="Plutone, spazi disponibili">
+      <img src="/assets/img/logo-arco.svg" alt="" width="38" height="38">
+      <span>Plutone</span><small>Spazi</small>
+    </a>
+    <nav aria-label="Principale">
+      <ul class="menu">
+        <li><a href="/anteprima-piattaforma/index.html">Spazi disponibili</a></li>
+        <li><a href="/anteprima-piattaforma/area.html" aria-current="page">Area proprietari</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenuto">
+  <section>
+    <div class="container">
+      <div class="form-wrap">
+        <div class="form-card">
+          <h2>Area proprietari</h2>
+          <p>Registrati per pubblicare i tuoi spazi. Ogni annuncio viene controllato da Plutone prima di andare online.</p>
+
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" id="tab-accedi" aria-selected="true" aria-controls="form-accedi">Accedi</button>
+            <button type="button" role="tab" id="tab-registrati" aria-selected="false" aria-controls="form-registrati">Registrati</button>
+          </div>
+
+          <form id="form-accedi" novalidate>
+            <div class="field"><label for="a-email">E-mail</label><input id="a-email" name="email" type="email" autocomplete="email" required></div>
+            <div class="field"><label for="a-password">Password</label><input id="a-password" name="password" type="password" autocomplete="current-password" required></div>
+            <p class="errore" role="alert"></p>
+            <button class="btn btn-navy" type="submit">Accedi</button>
+          </form>
+
+          <form id="form-registrati" novalidate hidden>
+            <div class="field"><label for="r-nome">Nome o azienda</label><input id="r-nome" name="nome" type="text" autocomplete="name" required maxlength="100"></div>
+            <div class="field"><label for="r-email">E-mail</label><input id="r-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
+            <div class="field"><label for="r-tel">Telefono <small>(facoltativo)</small></label><input id="r-tel" name="telefono" type="tel" autocomplete="tel" maxlength="30"></div>
+            <div class="field"><label for="r-password">Password</label><input id="r-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="100"><p class="aiuto">Almeno 8 caratteri.</p></div>
+            <div class="trappola" aria-hidden="true"><label>Non compilare<input name="sito_web" type="text" tabindex="-1" autocomplete="off"></label></div>
+            <label class="check"><input type="checkbox" name="privacy" required><span>Ho letto l'<a href="/anteprima-piattaforma/privacy.html" target="_blank" rel="noopener">informativa sulla privacy</a> e accetto.</span></label>
+            <p class="errore" role="alert"></p>
+            <button class="btn btn-navy" type="submit">Crea il mio account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>Plutone · Riaccendiamo le vetrine</p>
+    <p>Scrivici: <a href="#" data-mail>plutone.treviso@gmail.com</a></p>
+  </div>
+</footer>
+
+<script src="/anteprima-piattaforma/assets/js/demo.js"></script>
+<script src="/anteprima-piattaforma/assets/js/comune.js"></script>
+<script src="/anteprima-piattaforma/assets/js/accedi.js"></script>
+</body>
+</html>
