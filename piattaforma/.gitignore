@@ -1,0 +1,5 @@
+node_modules/
+.env
+# Dati reali (utenti, annunci, foto, chiave): non vanno mai su GitHub
+data/
+*.tmp
