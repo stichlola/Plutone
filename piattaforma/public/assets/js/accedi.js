@@ -1,54 +1,44 @@
-// Accesso e registrazione dei proprietari
 "use strict";
 
-const tabAccedi = $("#tab-accedi");
-const tabRegistrati = $("#tab-registrati");
-const formAccedi = $("#form-accedi");
-const formRegistrati = $("#form-registrati");
+const schede = { accedi: $("#form-accedi"), registrati: $("#form-registrati") };
+const tabs = { accedi: $("#tab-accedi"), registrati: $("#tab-registrati") };
 
-function scegliScheda(registrati) {
-  tabAccedi.setAttribute("aria-selected", String(!registrati));
-  tabRegistrati.setAttribute("aria-selected", String(registrati));
-  formAccedi.hidden = registrati;
-  formRegistrati.hidden = !registrati;
-}
-tabAccedi.addEventListener("click", () => { scegliScheda(false); history.replaceState(null, "", "#accedi"); });
-tabRegistrati.addEventListener("click", () => { scegliScheda(true); history.replaceState(null, "", "#registrati"); });
-window.addEventListener("hashchange", () => scegliScheda(location.hash === "#registrati"));
-scegliScheda(location.hash === "#registrati");
-
-async function invia(form, url, corpo, erroreId) {
-  const errore = $(erroreId);
-  const bottone = $("button[type=submit]", form);
-  errore.textContent = "";
-  bottone.disabled = true;
-  try {
-    await api(url, { method: "POST", body: corpo });
-    location.href = "/area.html";
-  } catch (e) {
-    errore.textContent = e.message;
-    bottone.disabled = false;
+function mostra(nome) {
+  for (const k of Object.keys(schede)) {
+    schede[k].hidden = k !== nome;
+    tabs[k].setAttribute("aria-selected", String(k === nome));
   }
 }
+tabs.accedi.addEventListener("click", () => mostra("accedi"));
+tabs.registrati.addEventListener("click", () => mostra("registrati"));
+mostra(location.hash === "#registrati" ? "registrati" : "accedi");
 
-formAccedi.addEventListener("submit", (ev) => {
-  ev.preventDefault();
-  const f = formAccedi.elements;
-  invia(formAccedi, "/api/accesso", { email: f.email.value, password: f.password.value }, "#errore-accedi");
-});
-
-formRegistrati.addEventListener("submit", (ev) => {
-  ev.preventDefault();
-  const f = formRegistrati.elements;
-  invia(formRegistrati, "/api/registrazione", {
-    nome: f.nome.value,
-    email: f.email.value,
-    telefono: f.telefono.value,
-    password: f.password.value,
-    sito_web: f.sito_web.value,
-    privacy: f.privacy.checked,
-  }, "#errore-registrati");
-});
-
-// se sei già dentro vai direttamente all'area
+// se è già dentro, va direttamente alla sua area
 api("/api/io").then((r) => { if (r.utente) location.replace("/area.html"); }).catch(() => {});
+
+function invia(form, url, leggiDati) {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errore = $(".errore", form);
+    const bottone = $("button[type=submit]", form);
+    errore.textContent = "";
+    bottone.disabled = true;
+    try {
+      await api(url, { method: "POST", body: leggiDati(new FormData(form)) });
+      location.href = "/area.html";
+    } catch (err) {
+      errore.textContent = err.message;
+      bottone.disabled = false;
+    }
+  });
+}
+
+invia(schede.accedi, "/api/accesso", (f) => ({ email: f.get("email"), password: f.get("password") }));
+invia(schede.registrati, "/api/registrazione", (f) => ({
+  nome: f.get("nome"),
+  email: f.get("email"),
+  telefono: f.get("telefono"),
+  password: f.get("password"),
+  sito_web: f.get("sito_web"),
+  privacy: f.get("privacy") === "on",
+}));
