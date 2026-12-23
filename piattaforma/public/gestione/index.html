@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Backend | Plutone</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Marcellus&family=Open+Sans:wght@400;600;700&family=Questrial&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/piattaforma.css">
+</head>
+<body class="gestione">
+
+<section id="login" class="login" hidden>
+  <div class="form-card">
+    <div class="testa">
+      <img src="/assets/img/logo-arco.svg" alt="">
+      <h2>Backend Plutone</h2>
+    </div>
+    <p class="intro" id="login-msg">Accesso riservato a Plutone.</p>
+    <form id="form-login">
+      <div class="field">
+        <label for="g-utente">Utente</label>
+        <input id="g-utente" name="utente" type="text" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="g-password">Password</label>
+        <input id="g-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="errore" id="errore-login" role="alert"></p>
+      <button class="btn btn-navy" type="submit">Entra</button>
+    </form>
+  </div>
+</section>
+
+<div id="pannello" hidden>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="/gestione/" aria-label="Backend Plutone">
+        <img src="/assets/img/logo-arco.svg" alt="" width="38" height="38">
+        <span>Plutone</span><small>Backend</small>
+      </a>
+      <nav aria-label="Principale">
+        <ul class="menu">
+          <li><a href="/" target="_blank" rel="noopener">Vedi la piattaforma</a></li>
+          <li><a href="#" id="g-esci">Esci</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="container">
+        <div class="a-head">
+          <h2>Gestione spazi</h2>
+          <div class="tabs" role="tablist" aria-label="Sezioni" style="max-width:340px;width:100%;margin:0">
+            <button type="button" role="tab" id="t-annunci" aria-selected="true">Annunci</button>
+            <button type="button" role="tab" id="t-utenti" aria-selected="false">Utenti</button>
+          </div>
+        </div>
+
+        <div id="p-annunci">
+          <div class="filtri" id="filtri"></div>
+          <div class="elenco" id="elenco" aria-live="polite"></div>
+        </div>
+
+        <div id="p-utenti" hidden>
+          <div class="tabella-wrap">
+            <table class="tabella">
+              <thead>
+                <tr><th>Nome</th><th>E-mail</th><th>Telefono</th><th>Registrato il</th><th>Annunci</th><th>Azioni</th></tr>
+              </thead>
+              <tbody id="utenti"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg" aria-label="Password temporanea">
+  <div class="form-card" id="dlg-corpo"></div>
+</dialog>
+
+<script src="/assets/js/comune.js"></script>
+<script src="/assets/js/gestione.js"></script>
+</body>
+</html>
