@@ -1,0 +1,17 @@
+{
+  "name": "plutone-piattaforma",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Piattaforma Plutone: i proprietari pubblicano gli spazi, tutti possono consultarli dopo l'approvazione",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  }
+}
