@@ -1,250 +1,178 @@
-// Backend di Plutone: approvazione degli annunci e gestione degli utenti
 "use strict";
 
-const vistaLogin = $("#login");
-const vistaPannello = $("#pannello");
-const NOMI_STATO = {
-  in_attesa: "In attesa",
-  approvato: "Online",
-  rifiutato: "Rifiutato",
-  nascosto: "Nascosto",
-};
-const FILTRI = [["in_attesa", "Da approvare"], ["approvato", "Online"], ["rifiutato", "Rifiutati"], ["nascosto", "Nascosti"], ["tutti", "Tutti"]];
-
+const ETICHETTA_STATO = { in_attesa: "Da approvare", approvato: "Online", rifiutato: "Rifiutato", nascosto: "Nascosto" };
 let annunci = [];
 let utenti = [];
 let filtro = "in_attesa";
 
 // ---------- accesso
-function mostraLogin(messaggio, disattivato) {
-  vistaPannello.hidden = true;
-  vistaLogin.hidden = false;
-  if (messaggio) $("#login-msg").textContent = messaggio;
-  $("#form-login").hidden = Boolean(disattivato);
+async function avvia() {
+  let s;
+  try { s = await api("/api/gestione/stato"); } catch (e) { avviso(e.message, true); return; }
+  if (s.autenticato) return entra();
+  $("#login").hidden = false;
+  if (!s.attivo) $("#login-testo").textContent = "Backend disattivato: imposta ADMIN_USER e ADMIN_PASSWORD sul server.";
+}
+$("#form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  $("#errore-login").textContent = "";
+  try {
+    await api("/api/gestione/accesso", { method: "POST", body: { utente: f.elements.utente.value, password: f.elements.password.value } });
+    f.reset();
+    $("#login").hidden = true;
+    entra();
+  } catch (err) { $("#errore-login").textContent = err.message; }
+});
+$("#g-esci").addEventListener("click", async () => {
+  try { await api("/api/gestione/esci", { method: "POST" }); } catch { /* esco comunque */ }
+  location.reload();
+});
+function sessioneScaduta(e) {
+  if (e.status === 401) { location.reload(); return true; }
+  return false;
+}
+function entra() {
+  $("#pannello").hidden = false;
+  caricaAnnunci();
+  caricaUtenti();
 }
 
-$("#form-login").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const f = ev.currentTarget.elements;
-  const errore = $("#errore-login");
-  const bottone = $("button[type=submit]", ev.currentTarget);
-  errore.textContent = "";
-  bottone.disabled = true;
-  try {
-    await api("/api/gestione/accesso", { method: "POST", body: { utente: f.utente.value, password: f.password.value } });
-    f.password.value = "";
-    await apriPannello();
-  } catch (e) {
-    errore.textContent = e.message;
-  } finally {
-    bottone.disabled = false;
-  }
+// ---------- sezioni e filtri
+$("#sezioni").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-sezione]");
+  if (!b) return;
+  $$("#sezioni button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  $("#sez-annunci").hidden = b.dataset.sezione !== "annunci";
+  $("#sez-utenti").hidden = b.dataset.sezione !== "utenti";
+});
+$("#filtri-stato").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-stato]");
+  if (!b) return;
+  filtro = b.dataset.stato;
+  $$("#filtri-stato button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  disegnaAnnunci();
 });
 
-$("#g-esci").addEventListener("click", async (ev) => {
-  ev.preventDefault();
-  try { await api("/api/gestione/esci", { method: "POST" }); } catch { /* esco comunque */ }
-  mostraLogin("Accesso riservato a Plutone.");
-});
-
-// se la sessione è scaduta torno alla schermata di accesso
-function errore(e) {
-  if (e.status === 401) { mostraLogin("La sessione è scaduta: accedi di nuovo."); return; }
-  avviso(e.message, true);
+// ---------- finestra di conferma (con campo facoltativo)
+function finestra({ titolo, corpo, ok = "Conferma" }) {
+  const d = $("#dlg");
+  $("#dlg-titolo").textContent = titolo;
+  $("#dlg-corpo").innerHTML = corpo;
+  $("#dlg-ok").textContent = ok;
+  return new Promise((risolvi) => {
+    const chiudi = (v) => { d.close(); $("#dlg-ok").onclick = $("#dlg-no").onclick = null; risolvi(v); };
+    $("#dlg-ok").onclick = () => chiudi({ ok: true, testo: ($("#dlg-testo") || {}).value || "" });
+    $("#dlg-no").onclick = () => chiudi({ ok: false });
+    d.addEventListener("cancel", () => risolvi({ ok: false }), { once: true });
+    d.showModal();
+  });
 }
 
 // ---------- annunci
-function bottone(azione, id, testo, classe) {
-  return `<button class="btn btn-sm ${classe}" type="button" data-azione="${azione}" data-id="${esc(id)}">${testo}</button>`;
-}
-
-function cardAnnuncio(a) {
-  const p = a.proprietario;
-  const prop = p
-    ? `<p class="proprietario"><strong>${esc(p.nome)}</strong> · <a href="mailto:${esc(p.email)}">${esc(p.email)}</a>${p.telefono ? " · " + esc(p.telefono) : ""}${p.bloccato ? ' <em class="badge">account sospeso</em>' : ""}</p>`
-    : `<p class="proprietario">Proprietario non più presente</p>`;
-  const miniature = a.foto.length
-    ? `<div class="foto-mini">${a.foto.map((f) => `<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="" loading="lazy"></a>`).join("")}</div>` : "";
-  const dati = [formatoMq(a.mq), a.canone ? esc(a.canone) : ""].filter(Boolean).map((d) => `<span>${d}</span>`).join("");
-  const azioni = [];
-  if (a.stato !== "approvato") azioni.push(bottone("approva", a.id, "Approva", "btn-giallo"));
-  if (a.stato === "in_attesa") azioni.push(bottone("rifiuta", a.id, "Rifiuta", "btn-line"));
-  if (a.stato === "approvato") azioni.push(bottone("nascondi", a.id, "Nascondi", "btn-line"));
-  azioni.push(bottone("elimina", a.id, "Elimina", "btn-danger"));
-  return `<article class="annuncio g-annuncio">
-    ${fotoHtml(a.foto[0], ETICHETTA_TIPO[a.tipo], a.titolo)}
-    <div class="corpo">
-      <span class="stato ${esc(a.stato)}">${esc(NOMI_STATO[a.stato] || a.stato)}</span>
-      <h3>${esc(a.titolo)} <span class="small">· Rif. ${esc(a.rif)}</span></h3>
-      <div class="where">${SVG_PIN}${esc(a.indirizzo)} · ${esc(ETICHETTA_TIPO[a.tipo])}</div>
-      ${dati ? `<div class="dati">${dati}</div>` : ""}
-      ${prop}
-      <p class="testo">${esc(a.descrizione)}</p>
-      ${miniature}
-      ${a.nota ? `<p class="nota"><strong>Nota:</strong> ${esc(a.nota)}</p>` : ""}
-      <div class="btn-row">${azioni.join("")}</div>
-    </div>
-  </article>`;
-}
-
-function mostraAnnunci() {
-  const conta = (s) => annunci.filter((a) => a.stato === s).length;
-  $("#filtri").innerHTML = FILTRI.map(([k, nome]) => {
-    const n = k === "tutti" ? annunci.length : conta(k);
-    const badge = k === "in_attesa" && n ? `<span class="conta">${n}</span>` : "";
-    return `<button type="button" data-filtro="${k}" aria-pressed="${k === filtro}">${nome}${badge}</button>`;
-  }).join("");
-  const lista = filtro === "tutti" ? annunci : annunci.filter((a) => a.stato === filtro);
-  const el = $("#elenco");
-  if (!lista.length) {
-    el.innerHTML = `<div class="vuoto"><strong>Niente da vedere</strong>Non ci sono annunci in questa sezione.</div>`;
-    return;
-  }
-  el.innerHTML = lista.map(cardAnnuncio).join("");
-  gestisciFoto(el);
-}
-
 async function caricaAnnunci() {
-  annunci = await api("/api/gestione/annunci");
-  mostraAnnunci();
+  try { annunci = await api("/api/gestione/annunci"); }
+  catch (e) { if (!sessioneScaduta(e)) avviso(e.message, true); return; }
+  $("#c-attesa").textContent = annunci.filter((a) => a.stato === "in_attesa").length;
+  disegnaAnnunci();
 }
 
-async function cambiaStato(id, stato, nota) {
-  await api(`/api/gestione/annunci/${id}/stato`, { method: "POST", body: { stato, nota } });
-  await caricaAnnunci();
+function disegnaAnnunci() {
+  const lista = annunci.filter((a) => filtro === "tutti" || a.stato === filtro);
+  const box = $("#g-elenco");
+  if (!lista.length) { box.innerHTML = '<div class="vuoto"><strong>Niente da mostrare</strong>Nessun annuncio in questa categoria.</div>'; return; }
+  box.innerHTML = lista.map((a) => {
+    const p = a.proprietario;
+    const azioni = [];
+    if (a.stato !== "approvato") azioni.push('<button class="btn btn-navy btn-sm" data-az="approvato">Approva</button>');
+    if (a.stato === "approvato") azioni.push('<button class="btn btn-line btn-sm" data-az="nascosto">Nascondi</button>');
+    if (a.stato === "in_attesa") azioni.push('<button class="btn btn-line btn-sm" data-az="rifiutato">Rifiuta</button>');
+    azioni.push('<button class="btn btn-danger btn-sm" data-az="elimina">Elimina</button>');
+    return `
+    <article class="annuncio g-annuncio" data-id="${esc(a.id)}">
+      ${fotoHtml(a.foto[0], ETICHETTA_TIPO[a.tipo], "")}
+      <div class="corpo">
+        <span class="stato ${esc(a.stato)}">${esc(ETICHETTA_STATO[a.stato])}</span>
+        <h3>${esc(a.titolo)} <small class="small">rif. ${esc(a.rif)}</small></h3>
+        <div class="dati"><span>${esc(ETICHETTA_TIPO[a.tipo])}</span><span>${esc(a.indirizzo)}</span>${a.mq ? `<span>${formatoMq(a.mq)}</span>` : ""}${a.canone ? `<span>${esc(a.canone)}</span>` : ""}</div>
+        <p class="proprietario">${p ? `${esc(p.nome)} · <a href="mailto:${esc(p.email)}">${esc(p.email)}</a>${p.telefono ? " · " + esc(p.telefono) : ""}${p.bloccato ? ' · <span class="sospeso">sospeso</span>' : ""}` : "Proprietario non trovato"}</p>
+        <p class="testo">${esc(a.descrizione)}</p>
+        ${a.foto.length ? `<div class="foto-mini">${a.foto.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join("")}</div>` : ""}
+        ${a.nota ? `<p class="nota">Nota: ${esc(a.nota)}</p>` : ""}
+        <div class="btn-row">${azioni.join("")}</div>
+      </div>
+    </article>`;
+  }).join("");
+  gestisciFoto(box);
 }
 
-$("#filtri").addEventListener("click", (ev) => {
-  const b = ev.target.closest("button[data-filtro]");
+$("#g-elenco").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-az]");
   if (!b) return;
-  filtro = b.dataset.filtro;
-  mostraAnnunci();
-});
-
-$("#elenco").addEventListener("click", async (ev) => {
-  const b = ev.target.closest("button[data-azione]");
-  if (!b) return;
-  const a = annunci.find((x) => x.id === b.dataset.id);
+  const a = annunci.find((x) => x.id === b.closest(".annuncio").dataset.id);
   if (!a) return;
+  const az = b.dataset.az;
   try {
-    switch (b.dataset.azione) {
-      case "approva":
-        await cambiaStato(a.id, "approvato");
-        avviso("Annuncio approvato: ora è online.");
-        break;
-      case "rifiuta":
-      case "nascondi": {
-        const stato = b.dataset.azione === "rifiuta" ? "rifiutato" : "nascosto";
-        const nota = prompt("Motivo (facoltativo). Lo vede il proprietario:", "");
-        if (nota === null) return;
-        await cambiaStato(a.id, stato, nota);
-        avviso(stato === "rifiutato" ? "Annuncio rifiutato." : "Annuncio nascosto.");
-        break;
-      }
-      case "elimina":
-        if (!confirm(`Eliminare definitivamente "${a.titolo}"?`)) return;
-        await api("/api/gestione/annunci/" + a.id, { method: "DELETE" });
-        await caricaAnnunci();
-        avviso("Annuncio eliminato.");
-        break;
+    if (az === "elimina") {
+      const r = await finestra({ titolo: "Eliminare l'annuncio?", corpo: `<p>"${esc(a.titolo)}" e le sue foto saranno cancellati per sempre.</p>`, ok: "Elimina" });
+      if (!r.ok) return;
+      await api("/api/gestione/annunci/" + a.id, { method: "DELETE" });
+    } else if (az === "rifiutato" || az === "nascosto") {
+      const r = await finestra({
+        titolo: az === "rifiutato" ? "Rifiutare l'annuncio?" : "Nascondere l'annuncio?",
+        corpo: '<div class="field"><label for="dlg-testo">Nota per il proprietario (facoltativa)</label><textarea id="dlg-testo" maxlength="300" style="min-height:90px"></textarea></div>',
+        ok: az === "rifiutato" ? "Rifiuta" : "Nascondi",
+      });
+      if (!r.ok) return;
+      await api(`/api/gestione/annunci/${a.id}/stato`, { method: "POST", body: { stato: az, nota: r.testo } });
+    } else {
+      await api(`/api/gestione/annunci/${a.id}/stato`, { method: "POST", body: { stato: az } });
     }
-  } catch (e) { errore(e); }
+    avviso("Fatto");
+    caricaAnnunci();
+    caricaUtenti();
+  } catch (err) { if (!sessioneScaduta(err)) avviso(err.message, true); }
 });
 
 // ---------- utenti
-function mostraUtenti() {
-  const corpo = $("#utenti");
-  if (!utenti.length) {
-    corpo.innerHTML = `<tr><td colspan="6">Nessun utente registrato.</td></tr>`;
-    return;
-  }
-  corpo.innerHTML = utenti.map((u) => `<tr>
-    <td><strong>${esc(u.nome)}</strong>${u.bloccato ? ' <span class="sospeso">sospeso</span>' : ""}</td>
-    <td><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></td>
-    <td>${esc(u.telefono || "—")}</td>
-    <td>${esc(formatoData(u.creato))}</td>
-    <td>${u.annunci}</td>
-    <td class="azioni">
-      ${bottone("blocca", u.id, u.bloccato ? "Riattiva" : "Sospendi", "btn-line")}
-      ${bottone("password", u.id, "Password temporanea", "btn-line")}
-      ${bottone("elimina-utente", u.id, "Elimina", "btn-danger")}
-    </td>
-  </tr>`).join("");
-}
-
 async function caricaUtenti() {
-  utenti = await api("/api/gestione/utenti");
-  mostraUtenti();
+  try { utenti = await api("/api/gestione/utenti"); }
+  catch (e) { if (!sessioneScaduta(e)) avviso(e.message, true); return; }
+  $("#g-utenti").innerHTML = utenti.length ? utenti.map((u) => `
+    <tr data-id="${esc(u.id)}">
+      <td>${esc(u.nome)} ${u.bloccato ? '<span class="sospeso">sospeso</span>' : ""}</td>
+      <td><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></td>
+      <td>${esc(u.telefono || "—")}</td>
+      <td>${u.annunci}</td>
+      <td><div class="azioni">
+        <button class="btn btn-line btn-sm" data-az="blocca">${u.bloccato ? "Riattiva" : "Sospendi"}</button>
+        <button class="btn btn-line btn-sm" data-az="password">Nuova password</button>
+        <button class="btn btn-danger btn-sm" data-az="elimina">Elimina</button>
+      </div></td>
+    </tr>`).join("") : '<tr><td colspan="5">Nessun utente registrato.</td></tr>';
 }
 
-$("#utenti").addEventListener("click", async (ev) => {
-  const b = ev.target.closest("button[data-azione]");
+$("#g-utenti").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-az]");
   if (!b) return;
-  const u = utenti.find((x) => x.id === b.dataset.id);
+  const u = utenti.find((x) => x.id === b.closest("tr").dataset.id);
   if (!u) return;
   try {
-    switch (b.dataset.azione) {
-      case "blocca":
-        await api("/api/gestione/utenti/" + u.id, { method: "PATCH", body: { bloccato: !u.bloccato } });
-        await caricaUtenti();
-        avviso(u.bloccato ? "Account riattivato." : "Account sospeso.");
-        break;
-      case "password": {
-        if (!confirm(`Creare una password temporanea per ${u.nome}? Quella attuale smette di funzionare.`)) return;
-        const r = await api(`/api/gestione/utenti/${u.id}/password`, { method: "POST", body: {} });
-        $("#dlg-corpo").innerHTML = `<h2>Password temporanea</h2>
-          <p class="intro">Per ${esc(u.nome)} (${esc(u.email)}). Comunicala al proprietario: dopo l'accesso potrà cambiarla dalla sua area. Questa schermata la mostra una volta sola.</p>
-          <div class="password-temp">${esc(r.password)}</div>
-          <button class="btn btn-navy" type="button" data-azione="chiudi">Ho annotato la password</button>`;
-        $("#dlg").showModal();
-        break;
-      }
-      case "elimina-utente":
-        if (!confirm(`Eliminare l'account di ${u.nome} e tutti i suoi annunci? Non si può annullare.`)) return;
-        await api("/api/gestione/utenti/" + u.id, { method: "DELETE" });
-        await Promise.all([caricaUtenti(), caricaAnnunci()]);
-        avviso("Utente eliminato.");
-        break;
+    if (b.dataset.az === "blocca") {
+      await api("/api/gestione/utenti/" + u.id, { method: "PATCH", body: { bloccato: !u.bloccato } });
+    } else if (b.dataset.az === "password") {
+      const r = await finestra({ titolo: "Nuova password?", corpo: `<p>Creo una password temporanea per ${esc(u.nome)}. Quella attuale smette di funzionare.</p>`, ok: "Crea" });
+      if (!r.ok) return;
+      const n = await api(`/api/gestione/utenti/${u.id}/password`, { method: "POST" });
+      await finestra({ titolo: "Password temporanea", corpo: `<p>Comunicala a ${esc(u.nome)}. Non verrà mostrata di nuovo.</p><div class="password-temp">${esc(n.password)}</div>`, ok: "Chiudi" });
+    } else if (b.dataset.az === "elimina") {
+      const r = await finestra({ titolo: "Eliminare l'utente?", corpo: `<p>${esc(u.nome)}, i suoi annunci e le sue foto saranno cancellati per sempre.</p>`, ok: "Elimina" });
+      if (!r.ok) return;
+      await api("/api/gestione/utenti/" + u.id, { method: "DELETE" });
     }
-  } catch (e) { errore(e); }
+    caricaUtenti();
+    caricaAnnunci();
+  } catch (err) { if (!sessioneScaduta(err)) avviso(err.message, true); }
 });
 
-$("#dlg").addEventListener("click", (ev) => {
-  if (ev.target.closest("[data-azione=chiudi]") || ev.target === ev.currentTarget) {
-    $("#dlg").close();
-    $("#dlg-corpo").innerHTML = "";
-  }
-});
-
-// ---------- schede Annunci / Utenti
-function scegliScheda(nome) {
-  const utentiVisibili = nome === "utenti";
-  $("#t-annunci").setAttribute("aria-selected", String(!utentiVisibili));
-  $("#t-utenti").setAttribute("aria-selected", String(utentiVisibili));
-  $("#p-annunci").hidden = utentiVisibili;
-  $("#p-utenti").hidden = !utentiVisibili;
-}
-$("#t-annunci").addEventListener("click", () => scegliScheda("annunci"));
-$("#t-utenti").addEventListener("click", () => scegliScheda("utenti"));
-
-// ---------- avvio
-async function apriPannello() {
-  await Promise.all([caricaAnnunci(), caricaUtenti()]);
-  vistaLogin.hidden = true;
-  vistaPannello.hidden = false;
-}
-
-(async function avvia() {
-  try {
-    const s = await api("/api/gestione/stato");
-    if (!s.attivo) {
-      mostraLogin("Il backend è disattivato: imposta ADMIN_USER e ADMIN_PASSWORD (almeno 10 caratteri) sul server.", true);
-    } else if (s.autenticato) {
-      await apriPannello();
-    } else {
-      mostraLogin();
-    }
-  } catch (e) {
-    mostraLogin(e.message, true);
-  }
-})();
+avvia();
