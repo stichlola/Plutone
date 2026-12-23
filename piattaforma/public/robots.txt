@@ -1,0 +1,3 @@
+# Piattaforma Plutone: si apre solo da link diretto, non va indicizzata.
+User-agent: *
+Disallow: /
